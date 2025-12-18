@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-Movie Horror Fest | VHS Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Special+Elite&display=swap');
+
+        :root {
+            --blood-red: #ff003c;
+            --toxic-green: #00ff6a;
+            --vhs-blue: #2de2e6;
+            --dark-bg: #050505;
+            --card-bg: rgba(10, 10, 10, 0.9);
+            --text-main: #f0f0f0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; min-height: 100%;
+            font-family: 'Space Mono', monospace;
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* --- VHS EFFECTS --- */
+        /* Зернистость (Grain) */
+        .vhs-overlay::before {
+            content: "";
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_Noise_Texture.png');
+            opacity: 0.08;
+            z-index: 100;
+            pointer-events: none;
+            animation: noise 0.2s infinite;
+        }
+
+        /* Сканирующие линии */
+        .vhs-overlay::after {
+            content: "";
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        /* VCR Элементы (PLAY, SP) */
+        .vcr-info {
+            position: fixed; top: 20px; left: 20px; font-family: 'Space Mono', monospace;
+            color: var(--toxic-green); font-size: 1.2rem; z-index: 99; opacity: 0.7;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+
+        .vcr-date {
+            position: fixed; bottom: 20px; left: 20px; font-family: 'Space Mono', monospace;
+            color: #fff; font-size: 1rem; z-index: 99; opacity: 0.6;
+        }
+
+        /* --- LAYOUT --- */
+        .wrapper { display: flex; justify-content: center; padding: 40px 20px; position: relative; z-index: 5; }
+
+        .container {
+            width: 100%; max-width: 850px;
+            background: var(--card-bg);
+            border: 2px solid #222;
+            padding: clamp(20px, 5vw, 40px);
+            box-shadow: 0 0 20px rgba(0,0,0,1);
+            position: relative;
+        }
+
+        /* Языки */
+        .header-top { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+        .lang-btns { display: flex; gap: 5px; border: 1px solid #333; padding: 3px; }
+        .lang-btn { 
+            background: transparent; border: none; color: #555; padding: 5px 10px; 
+            cursor: pointer; font-family: inherit; font-weight: bold; font-size: 0.7rem;
+        }
+        .lang-btn.active { color: var(--toxic-green); text-shadow: 0 0 5px var(--toxic-green); }
+
+        /* Заголовки */
+        h1 { 
+            font-family: 'Special Elite', cursive; font-size: clamp(2rem, 9vw, 4.5rem); 
+            line-height: 0.85; margin: 10px 0; color: #fff;
+            text-transform: uppercase;
+            animation: glitch-text 3s infinite;
+        }
+        
+        .subtitle { color: var(--blood-red); font-weight: bold; margin-bottom: 40px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Карточки */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .card { 
+            background: rgba(255,255,255,0.03); border: 1px solid #333; padding: 30px; 
+            text-decoration: none; color: inherit; transition: 0.2s; position: relative;
+            overflow: hidden;
+        }
+        .card:hover { border-color: var(--vhs-blue); transform: scale(1.02); background: rgba(255,255,255,0.05); }
+        .card h3 { margin: 0 0 10px; color: var(--vhs-blue); text-transform: uppercase; }
+        .card p { font-size: 0.85rem; color: #aaa; margin-bottom: 20px; }
+        .apply-text { font-weight: bold; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: #fff; }
+
+        /* Вкладки */
+        .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .tab-btn { 
+            background: transparent; border: 1px solid #444; color: #888; padding: 10px 15px; 
+            cursor: pointer; font-family: inherit; font-size: 0.8rem; text-transform: uppercase;
+        }
+        .tab-btn.active { border-color: var(--blood-red); color: var(--blood-red); box-shadow: inset 0 0 10px rgba(255,0,60,0.2); }
+
+        .content-box { border-top: 2px solid #333; padding-top: 30px; min-height: 200px; }
+        .panel { display: none; }
+        .panel.active { display: block; animation: vhs-flicker 0.1s infinite alternate; }
+        .panel h2 { color: #fff; text-transform: uppercase; font-size: 1.2rem; margin-bottom: 20px; }
+        .panel p, .panel li { color: #bbb; font-size: 0.9rem; margin-bottom: 10px; }
+
+        footer { text-align: center; margin-top: 50px; font-size: 0.7rem; color: #333; letter-spacing: 4px; }
+
+        /* АНИМАЦИИ */
+        @keyframes noise {
+            0% { transform: translate(0,0); }
+            10% { transform: translate(-5%,-5%); }
+            20% { transform: translate(-10%,5%); }
+            30% { transform: translate(5%,-10%); }
+            40% { transform: translate(-5%,15%); }
+            50% { transform: translate(-10%,5%); }
+            60% { transform: translate(15%,0); }
+            70% { transform: translate(0,10%); }
+            80% { transform: translate(-15%,0); }
+            90% { transform: translate(10%,5%); }
+            100% { transform: translate(5%,0); }
+        }
+
+        @keyframes glitch-text {
+            0% { text-shadow: 2px 0 red, -2px 0 blue; }
+            1% { text-shadow: -2px 0 red, 2px 0 blue; }
+            2% { text-shadow: 2px 0 red, -2px 0 blue; }
+            100% { text-shadow: 2px 0 red, -2px 0 blue; }
+        }
+
+        @keyframes vhs-flicker {
+            0% { opacity: 0.99; }
+            100% { opacity: 1; }
+        }
+
+        @media (max-width: 600px) {
+            .vcr-info, .vcr-date { display: none; }
+            .container { padding: 20px; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="vhs-overlay"></div>
+    
+    <div class="vcr-info">▶ PLAY<br><span style="font-size:0.8rem">SP 0:42:15</span></div>
+    <div class="vcr-date">JAN. 01 2025</div>
+
+    <div class="wrapper">
+        <main class="container">
+            <header class="header-top">
+                <div class="lang-btns">
+                    <button class="lang-btn active" onclick="setLanguage('ru')">RU</button>
+                    <button class="lang-btn" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" onclick="setLanguage('kz')">KZ</button>
+                </div>
+            </header>
+
+            <h1 id="ui-title">B-Movie<br>Horror Fest</h1>
+            <p id="ui-subtitle" class="subtitle">1 Января — 1 Марта / Казахстан</p>
+
+            <div class="grid">
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSeGnL3OsU9KWi-rfyHW5CTLa1oUj0TjnUUJ6d0dLUvwGk0I9g/viewform?usp=publish-editor" target="_blank" class="card">
+                    <h3 id="ui-card-film-h">Кино / 5-30 мин</h3>
+                    <p id="ui-card-film-p">Присылайте ваши фильмы в жанре хоррор, триллер или слэшер. Оцениваем атмосферу и оригинальность.</p>
+                    <span id="ui-apply-1" class="apply-text">SUBMIT FILM _</span>
+                </a>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSc8OAAtvJ9jfQd73bQ0DofAe5i8NO-jYw6g1TyFjjExPkeaIQ/viewform?usp=publish-editor" target="_blank" class="card">
+                    <h3 id="ui-card-art-h">Арт / Графика</h3>
+                    <p id="ui-card-art-p">Постеры, концепт-арты монстров и иллюстрации. Никакого ИИ, только человеческий страх.</p>
+                    <span id="ui-apply-2" class="apply-text">SUBMIT ART _</span>
+                </a>
+            </div>
+
+            <nav class="tabs">
+                <button id="tab-btn-about" class="tab-btn active" onclick="setTab('about')">О фестивале</button>
+                <button id="tab-btn-rules" class="tab-btn" onclick="setTab('rules')">Правила</button>
+                <button id="tab-btn-prizes" class="tab-btn" onclick="setTab('prizes')">Призы</button>
+                <button id="tab-btn-contacts" class="tab-btn" onclick="setTab('contacts')">Контакт</button>
+            </nav>
+
+            <div class="content-box">
+                <div id="panel-about" class="panel active">
+                    <h2 id="ui-about-h">О фестивале</h2>
+                    <div id="ui-about-content">
+                        <p>B-Movie Horror Fest — это проект <strong>A Vission Collective</strong>, созданный для поддержки независимых авторов в жанре ужасов.</p>
+                        <p>Мы вдохновляемся эстетикой старых кассет, дешевых спецэффектов и настоящей атмосферы страха.</p>
+                    </div>
+                </div>
+
+                <div id="panel-rules" class="panel">
+                    <h2 id="ui-rules-h">Правила</h2>
+                    <div id="ui-rules-content">
+                        <ul>
+                            <li>Только оригинальные работы.</li>
+                            <li>Хоррор/Триллер тематика.</li>
+                            <li>Запрещено использование нейросетей.</li>
+                            <li>Крайний срок: 1 Марта.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="panel-prizes" class="panel">
+                    <h2 id="ui-prizes-h">Призы</h2>
+                    <div id="ui-prizes-content">
+                        <p>Победители получают:</p>
+                        <ul>
+                            <li>Фигурки Funko Pop (Beetlejuice / Hocus Pocus).</li>
+                            <li>Журналы GEEX.</li>
+                            <li>Фирменный мерч фестиваля.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="panel-contacts" class="panel">
+                    <h2 id="ui-contacts-h">Контакты</h2>
+                    <div id="ui-contacts-content">
+                        <p>Email: avisioncollective@gmail.com</p>
+                        <p>IG: @A_Vision_Collective</p>
+                    </div>
+                </div>
+            </div>
+
+            <footer>B-MOVIE HORROR FEST 2025 // RECORDING...</footer>
+        </main>
+    </div>
+
+    <script>
+        const data = {
+            ru: {
+                title: "B-Movie<br>Horror Fest",
+                subtitle: "1 Января — 1 Марта / Казахстан",
+                cardFilmH: "Кино / 5-30 мин",
+                cardFilmP: "Присылайте ваши фильмы в жанре хоррор, триллер или слэшер. Оцениваем атмосферу.",
+                cardArtH: "Арт / Графика",
+                cardArtP: "Постеры и концепт-арты монстров. Никакого ИИ, только человеческий страх.",
+                apply: "ПОДАТЬ ЗАЯВКУ _",
+                tAbout: "О фестивале", tRules: "Правила", tPrizes: "Призы", tContacts: "Контакт",
+                aboutH: "О проекте",
+                aboutC: "<p>B-Movie Horror Fest — это проект <strong>A Vission Collective</strong>. Мы ищем новые таланты в жанре ужасов.</p>",
+                rulesH: "Инструкции",
+                rulesC: "<ul><li>Дедлайн: 1 марта.</li><li>Фильмы: до 30 мин.</li><li>Использование ИИ запрещено.</li></ul>",
+                prizesH: "Награды",
+                prizesC: "<p>Фигурки Funko Pop!, мерч и дипломы победителей.</p>",
+                contactsH: "Связь",
+                contactsC: "<p>Email: avisioncollective@gmail.com<br>Instagram: @A_Vision_Collective</p>"
+            },
+            en: {
+                title: "B-Movie<br>Horror Fest",
+                subtitle: "Jan 01 — March 01 / Kazakhstan",
+                cardFilmH: "Short Film / 5-30m",
+                cardFilmP: "Submit your horror, thriller, or slasher films. We value atmosphere and style.",
+                cardArtH: "Art / Illustration",
+                cardArtP: "Posters, concept arts and dark graphics. No AI allowed, only human fear.",
+                apply: "SUBMIT NOW _",
+                tAbout: "About", tRules: "Rules", tPrizes: "Prizes", tContacts: "Contact",
+                aboutH: "About Us",
+                aboutC: "<p>B-Movie Horror Fest is an <strong>A Vission Collective</strong> project for independent horror creators.</p>",
+                rulesH: "Submission Rules",
+                rulesC: "<ul><li>Deadline: March 1.</li><li>Duration: up to 30 min.</li><li>AI works are strictly prohibited.</li></ul>",
+                prizesH: "The Loot",
+                prizesC: "<p>Funko Pop! figures, GEEX magazines and official merch.</p>",
+                contactsH: "Get in Touch",
+                contactsC: "<p>Email: avisioncollective@gmail.com<br>Instagram: @A_Vision_Collective</p>"
+            },
+            kz: {
+                title: "B-Movie<br>Horror Fest",
+                subtitle: "1 Қаңтар — 1 Наурыз / Қазақстан",
+                cardFilmH: "Кино / 5-30 мин",
+                cardFilmP: "Хоррор, триллер немесе слэшер жанрындағы фильмдеріңізді жіберіңіз.",
+                cardArtH: "Арт / Графика",
+                cardArtP: "Постерлер мен монстрлардың концепт-арттары. ЖИ қолдануға тыйым салынады.",
+                apply: "ӨТІНІМ БЕРУ _",
+                tAbout: "Фестиваль туралы", tRules: "Ережелер", tPrizes: "Жүлделер", tContacts: "Байланыс",
+                aboutH: "Жоба туралы",
+                aboutC: "<p>B-Movie Horror Fest — <strong>A Vission Collective</strong> жобасы. Біз жаңа таланттарды іздейміз.</p>",
+                rulesH: "Қатысу ережелері",
+                rulesC: "<ul><li>Мерзімі: 1 наурыз.</li><li>Фильм: 30 минутқа дейін.</li><li>ЖИ жұмыстары қабылданбайды.</li></ul>",
+                prizesH: "Жүлделер",
+                prizesC: "<p>Funko Pop! мүсіндері, мерч және жеңімпаз дипломдары.</p>",
+                contactsH: "Байланыс",
+                contactsC: "<p>Email: avisioncollective@gmail.com<br>Instagram: @A_Vision_Collective</p>"
+            }
+        };
+
+        function setLanguage(lang) {
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('ui-title').innerHTML = data[lang].title;
+            document.getElementById('ui-subtitle').innerText = data[lang].subtitle;
+            document.getElementById('ui-card-film-h').innerText = data[lang].cardFilmH;
+            document.getElementById('ui-card-film-p').innerText = data[lang].cardFilmP;
+            document.getElementById('ui-card-art-h').innerText = data[lang].cardArtH;
+            document.getElementById('ui-card-art-p').innerText = data[lang].cardArtP;
+            document.getElementById('ui-apply-1').innerText = data[lang].apply;
+            document.getElementById('ui-apply-2').innerText = data[lang].apply;
+            
+            document.getElementById('tab-btn-about').innerText = data[lang].tAbout;
+            document.getElementById('tab-btn-rules').innerText = data[lang].tRules;
+            document.getElementById('tab-btn-prizes').innerText = data[lang].tPrizes;
+            document.getElementById('tab-btn-contacts').innerText = data[lang].tContacts;
+
+            document.getElementById('ui-about-h').innerText = data[lang].aboutH;
+            document.getElementById('ui-about-content').innerHTML = data[lang].aboutC;
+            document.getElementById('ui-rules-h').innerText = data[lang].rulesH;
+            document.getElementById('ui-rules-content').innerHTML = data[lang].rulesC;
+            document.getElementById('ui-prizes-h').innerText = data[lang].prizesH;
+            document.getElementById('ui-prizes-content').innerHTML = data[lang].prizesC;
+            document.getElementById('ui-contacts-h').innerText = data[lang].contactsH;
+            document.getElementById('ui-contacts-content').innerHTML = data[lang].contactsC;
+        }
+
+        function setTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tab-btn-' + tabId).classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + tabId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
